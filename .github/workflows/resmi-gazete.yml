@@ -64,7 +64,9 @@ jobs:
 
           print("Kaydedilen icerik:", len(data["items"]))
           PY
-
+      - name: Yeni siteyi hazirla
+        run: |
+          cp index-2.html public/index.html
       - name: Pages ayarlari
         uses: actions/configure-pages@v5
 
