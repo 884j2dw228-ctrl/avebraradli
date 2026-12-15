@@ -1,0 +1,4 @@
+Kurulum: python3 -m pip install -r requirements.txt
+Başlatma: python3 gazette_server.py
+Tarayıcı: http://localhost:8000
+Canlı kullanım için sürekli çalışan Python sunucusu ve HTTPS gerekir. Kaynak HTML yapısı ve mükerrer adresleri canlı ortamda doğrulanmalıdır.
