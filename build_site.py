@@ -1,0 +1,119 @@
+"""Publish the existing static site at permanent addresses, with no design changes."""
+from pathlib import Path
+import html
+import json
+import re
+import xml.etree.ElementTree as ET
+
+BASE = "https://avebraradli.com.tr"
+source = Path("index-2.html").read_text(encoding="utf-8")
+out = Path("public")
+out.mkdir(exist_ok=True)
+
+sections = {
+    "hakkimda": "Hakkımda",
+    "calisma-alanlari": "Çalışma Alanları",
+    "makaleler": "Hukuki Makaleler",
+    "hukuk-gundemi": "Hukuk Gündemi",
+    "hukuki-rehber": "Hukuki Rehber",
+    "hukuk-sozlugu": "Hukuk Sözlüğü",
+    "resmi-kaynaklar": "Resmî Kaynaklar",
+    "paylasimlar": "Paylaşımlar",
+    "mevzuat": "Resmî Gazete",
+    "iletisim": "İletişim",
+    "gizlilik": "Gizlilik ve KVKK",
+}
+decoder = json.JSONDecoder()
+areas = decoder.raw_decode(source.split("areas:", 1)[1].lstrip())[0]
+posts = decoder.raw_decode(source.split("const posts=", 1)[1].lstrip())[0]["tr"]
+routes = {"#top": "/"}
+titles = {"#top": ""}
+texts = {}
+for key, title in sections.items():
+    routes["#" + key] = "/" + key + "/"
+    titles["#" + key] = title
+for kind, data, prefix in [
+    ("area", areas, "/calisma-alanlari/"),
+    ("article", posts, "/makaleler/"),
+]:
+    for i, (title, body) in enumerate(data):
+        key = f"#{kind}/{i}"
+        routes[key] = f"{prefix}{i+1}/"
+        titles[key] = title
+        texts[key] = body
+
+def replace_once(doc, original, replacement):
+    if doc.count(original) != 1:
+        raise ValueError("Site template changed; review build rule: " + original[:80])
+    return doc.replace(original, replacement, 1)
+
+src = source
+# The original hash URLs continue working. Ordinary links now point to real pages.
+src = re.sub(r'href="(#[^"]+)"',
+             lambda m: 'href="' + routes.get(m[1], m[1]) + '"', src)
+helper = (
+    "const adliRoutes=" + json.dumps(routes, ensure_ascii=False) + ";\n"
+    "const adliPath=h=>adliRoutes[h]||h;\n"
+    "const adliRoute=()=>{const h=location.hash;"
+    "if(h&&Object.hasOwn(adliRoutes,h))return h;"
+    "const path=location.pathname.replace(/index\\.html$/,'');"
+    "return Object.keys(adliRoutes).find(k=>adliRoutes[k]===path)||'#top';};\n"
+)
+src = replace_once(src, "function route(){", helper + "function route(){")
+src = replace_once(src, "location.hash||'#top'", "adliRoute()")
+src = replace_once(src, "a.href='#area/'+i;", "a.href=adliPath('#area/'+i);")
+src = replace_once(src, "a.getAttribute('href')===target", "a.getAttribute('href')===adliPath(target)")
+src = replace_once(src, "l.href='#'+m[1]+'/'+i;", "l.href=adliPath('#'+m[1]+'/'+i);")
+src = replace_once(src, "back.href=m[1]==='article'?'#makaleler':'#calisma-alanlari';",
+                   "back.href=adliPath(m[1]==='article'?'#makaleler':'#calisma-alanlari');")
+src = replace_once(src, 'href="#area/${i}"', 'href="${adliPath(\'#area/\'+i)}"')
+src = replace_once(src, 'href="#article/${i}"', 'href="${adliPath(\'#article/\'+i)}"')
+src = replace_once(src, "a.href=url;if(url.startsWith('https:'))", "a.href=adliPath(url);if(url.startsWith('https:'))")
+src = replace_once(src, "fetch('./resmi-gazete.json'", "fetch('/resmi-gazete.json'")
+
+def visible_tag(doc, element_id, hidden):
+    pattern = r"<(?:main|div|section)\b[^>]*\bid=\"" + re.escape(element_id) + r"\"[^>]*>"
+    def alter(m):
+        raw = re.sub(r"\s+hidden(?=\s|>)", "", m[0])
+        return raw[:-1] + (" hidden>" if hidden else ">")
+    result, count = re.subn(pattern, alter, doc, count=1)
+    if count != 1:
+        raise ValueError("Missing page element " + element_id)
+    return result
+
+base_title = "Av. Ebrar Adlı | Adlı Hukuk ve Danışmanlık"
+general = "Her uyuşmazlık kendi somut koşulları ve ilgili mevzuat çerçevesinde değerlendirilir."
+for key, path in routes.items():
+    doc = src
+    detail = key in texts
+    doc = visible_tag(doc, "top", detail)
+    doc = visible_tag(doc, "adli13-home", key != "#top")
+    doc = visible_tag(doc, "detail", not detail)
+    for section in sections:
+        doc = visible_tag(doc, section, key != "#" + section)
+    title = (titles[key] + " | " if titles[key] else "") + base_title
+    doc = replace_once(doc, "<title>" + base_title + "</title>",
+                       "<title>" + html.escape(title) + "</title>\n"
+                       + '<link rel="canonical" href="' + BASE + path + '">')
+    if detail:
+        body = "".join("<p>" + html.escape(p) + "</p>" for p in texts[key].split("\n"))
+        body += '<p class="adli13-note">' + html.escape(general) + "</p>"
+        doc = replace_once(doc, '<h2 id="detailTitle"></h2>',
+                           '<h2 id="detailTitle">' + html.escape(titles[key]) + '</h2>')
+        doc = replace_once(doc, '<div id="detailBody"></div>',
+                           '<div id="detailBody">' + body + '</div>')
+        if key.startswith("#article/"):
+            doc = replace_once(doc, '<a class="adli13-back" href="/calisma-alanlari/" id="back">',
+                               '<a class="adli13-back" href="/makaleler/" id="back">')
+    target = out / path.strip("/") / "index.html"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(doc, encoding="utf-8")
+
+ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
+ET.register_namespace("", ns)
+urlset = ET.Element("{" + ns + "}urlset")
+for path in routes.values():
+    ET.SubElement(ET.SubElement(urlset, "{" + ns + "}url"), "{" + ns + "}loc").text = BASE + path
+ET.ElementTree(urlset).write(out / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+(out / "robots.txt").write_text("User-agent: *\nDisallow:\nSitemap: " + BASE + "/sitemap.xml\n", encoding="utf-8")
+print("Published", len(routes), "permanent URLs")
