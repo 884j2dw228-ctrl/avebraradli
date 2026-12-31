@@ -117,3 +117,30 @@ for path in routes.values():
 ET.ElementTree(urlset).write(out / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 (out / "robots.txt").write_text("User-agent: *\nDisallow:\nSitemap: " + BASE + "/sitemap.xml\n", encoding="utf-8")
 print("Published", len(routes), "permanent URLs")
+
+# Describe the existing public office identity on its contact page.
+# No promotional keywords, reviews, service-area claims or design changes.
+office = {
+    "@context": "https://schema.org",
+    "@type": "LegalService",
+    "@id": BASE + "/iletisim/#ofis",
+    "name": "Av. Ebrar Adlı",
+    "alternateName": "Adlı Hukuk ve Danışmanlık",
+    "url": BASE + "/",
+    "telephone": "+905326497334",
+    "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Başak Mahallesi, Ertuğrul Gazi Caddesi, No: 21/1, Daire: 48",
+        "addressLocality": "Başakşehir",
+        "addressRegion": "İstanbul",
+        "postalCode": "34480",
+        "addressCountry": "TR"
+    },
+    "hasMap": "https://www.google.com/maps/place//data=!4m2!3m1!1s0x14caaf004decf85f:0x618a8f195b8dabd3",
+    "sameAs": ["https://www.instagram.com/avebraradli/"]
+}
+contact_path = out / "iletisim" / "index.html"
+contact_doc = contact_path.read_text(encoding="utf-8")
+markup = '<script type="application/ld+json">' + json.dumps(office, ensure_ascii=False) + '</script>\n'
+contact_doc = replace_once(contact_doc, "</head>", markup + "</head>")
+contact_path.write_text(contact_doc, encoding="utf-8")
