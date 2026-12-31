@@ -305,7 +305,7 @@ footer .adli-reading button{background:var(--surface);color:var(--ink)}
   <div class="wrap bar">
     <a class="brand" href="#top">Avukat Ebrar Adlı</a>
     <button class="menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><div class="right" id="navpanel">
-      <nav aria-label="Ana menü" data-i18n-attr="aria-label:menuLabel"><a href="#calisma-alanlari" data-i18n="nAreas">Çalışma Alanları</a><a href="#makaleler" data-i18n="articles">Hukuki Makaleler</a><a href="#hukuk-gundemi"><span class="adli-tr">Hukuki Bilgiler</span><span class="adli-en" lang="en">Legal Information</span></a><a href="#paylasimlar" data-i18n="nShare">Paylaşımlar</a><a href="#mevzuat" data-i18n="rgTitle">Resmî Gazete</a><a href="#hakkimda" data-i18n="nAbout">Hakkımda</a><a href="#iletisim" data-i18n="nContact">İletişim</a></nav>
+      <nav aria-label="Ana menü" data-i18n-attr="aria-label:menuLabel"><a href="#calisma-alanlari" data-i18n="nAreas">Çalışma Alanları</a><a href="#makaleler" data-i18n="articles">Hukuki Makaleler</a><a href="#hukuk-gundemi"><span class="adli-tr">Hukuki Bilgiler</span><span class="adli-en" lang="en">Legal Information</span></a><a href="#hukuk-sozlugu"><span class="adli-tr">Hukuk Sözlüğü</span><span class="adli-en" lang="en">Legal Glossary</span></a><a href="#paylasimlar" data-i18n="nShare">Paylaşımlar</a><a href="#mevzuat" data-i18n="rgTitle">Resmî Gazete</a><a href="#hakkimda" data-i18n="nAbout">Hakkımda</a><a href="#iletisim" data-i18n="nContact">İletişim</a></nav>
       <button class="theme" id="theme" aria-label="Tema / Theme">◐</button><div class="lang" role="group" aria-label="Dil / Language">
         <button type="button" data-lang="tr" aria-pressed="true">TR</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -415,7 +415,7 @@ function route(){
   a.href='#area/'+i;label.textContent=T[current].areas[i][0];icon.textContent='↗';icon.setAttribute('aria-hidden','true');a.append(label,icon);list.append(a);
  }
  document.querySelectorAll('header nav a').forEach(a=>{
-  const target=data?(m[1]==='article'?'#makaleler':'#calisma-alanlari'):['#hukuki-rehber','#hukuk-sozlugu','#resmi-kaynaklar'].includes(hash)?'#hukuk-gundemi':hash;
+  const target=data?(m[1]==='article'?'#makaleler':'#calisma-alanlari'):['#hukuki-rehber','#resmi-kaynaklar'].includes(hash)?'#hukuk-gundemi':hash;
   if(a.getAttribute('href')===target)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  });
  if(data){
