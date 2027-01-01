@@ -144,3 +144,35 @@ contact_doc = contact_path.read_text(encoding="utf-8")
 markup = '<script type="application/ld+json">' + json.dumps(office, ensure_ascii=False) + '</script>\n'
 contact_doc = replace_once(contact_doc, "</head>", markup + "</head>")
 contact_path.write_text(contact_doc, encoding="utf-8")
+
+# Neutral, page-specific summaries of existing published information.
+# No promotional location variants or new legal claims.
+section_descriptions = {
+    "#top": "Av. Ebrar Adlı’nın internet sitesi: çalışma alanları, hukuki makaleler ve iletişim bilgileri.",
+    "#hakkimda": "Av. Ebrar Adlı’nın mesleki geçmişi, eğitimi ve avukatlık faaliyetlerine ilişkin bilgiler.",
+    "#calisma-alanlari": "Sitede yer alan hukuki çalışma alanları ve her bir alanın kapsamına ilişkin kısa açıklamalar.",
+    "#makaleler": "Hukuki makaleler: mevzuat ve hukuki kavramlar hakkında genel bilgilendirici yazılar.",
+    "#hukuk-gundemi": "Hukuk gündemindeki mevzuat ve yargı kararlarına ilişkin kaynak gösterilen bilgilendirmeler.",
+    "#hukuki-rehber": "Arabuluculuk, boşanma, miras ve icra süreçleri hakkında genel hukuki rehberler.",
+    "#hukuk-sozlugu": "Hukuk sözlüğü: hukuki terimlerin ve kavramların kısa açıklamaları.",
+    "#resmi-kaynaklar": "Mevzuat, yargı ve kamu kurumlarına ait resmî internet kaynakları.",
+    "#paylasimlar": "Av. Ebrar Adlı’nın hukuki bilgilendirme amaçlı paylaşımları ve ilgili bağlantılar.",
+    "#mevzuat": "Resmî Gazete duyuruları ve yayımlanan düzenlemelere ilişkin kaynak bağlantıları.",
+    "#iletisim": "Av. Ebrar Adlı’nın Başakşehir’deki bürosunun adresi, telefonu ve diğer iletişim bilgileri.",
+    "#gizlilik": "İnternet sitesinin gizlilik ve kişisel verilerin korunmasına ilişkin açıklamaları.",
+}
+original_description = '<meta name="description" content="Av. Ebrar Adlı’nın internet sitesi: çalışma alanları, hukuki makaleler ve iletişim bilgileri.">'
+def page_description(key):
+    if key in section_descriptions:
+        return section_descriptions[key]
+    if key.startswith("#area/"):
+        return texts[key]
+    return texts[key].split(". ", 1)[0].strip().rstrip(".") + "."
+
+assert len({page_description(key) for key in routes}) == len(routes)
+for key, path in routes.items():
+    target = out / path.strip("/") / "index.html"
+    doc = target.read_text(encoding="utf-8")
+    doc = replace_once(doc, original_description,
+                       '<meta name="description" content="' + html.escape(page_description(key), quote=True) + '">')
+    target.write_text(doc, encoding="utf-8")
