@@ -36,8 +36,9 @@ jobs:
         run: pip install -r Adli_Hukuk_Mevzuat_Paketi/requirements.txt
 
       - name: Resmi Gazete verilerini kaydet
-        # A failed feed must not block an intentional site update.
-        continue-on-error: ${{ github.event_name != 'schedule' }}
+        id: gazette
+        # Feed outage is not a site failure. Scheduled runs keep the live site intact.
+        continue-on-error: true
         run: |
           mkdir -p public
           cp index.html public/index.html
@@ -65,16 +66,20 @@ jobs:
           print("Kaydedilen icerik:", len(data["items"]))
           PY
       - name: Yeni siteyi hazirla
+        if: ${{ steps.gazette.outcome == 'success' || github.event_name != 'schedule' }}
         run: |
           python build_site.py
       - name: Pages ayarlari
+        if: ${{ steps.gazette.outcome == 'success' || github.event_name != 'schedule' }}
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       - name: Site paketinin benzersiz adi
+        if: ${{ steps.gazette.outcome == 'success' || github.event_name != 'schedule' }}
         id: package_name
         run: echo "name=github-pages-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
       - name: Site dosyalarini hazirla
+        if: ${{ steps.gazette.outcome == 'success' || github.event_name != 'schedule' }}
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           name: ${{ steps.package_name.outputs.name }}
@@ -82,6 +87,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ needs.build.outputs.artifact_name != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
