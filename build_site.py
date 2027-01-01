@@ -176,3 +176,19 @@ for key, path in routes.items():
     doc = replace_once(doc, original_description,
                        '<meta name="description" content="' + html.escape(page_description(key), quote=True) + '">')
     target.write_text(doc, encoding="utf-8")
+
+# Add the verified office map; third-party content loads only upon visitor choice.
+map_marker = '<span class="adli-en">View map</span> ↗</a></aside></div></div></section>'
+map_embed = """
+<details style="margin-top:1rem" ontoggle="if(this.open){const frame=this.querySelector('iframe');if(!frame.hasAttribute('src'))frame.src=frame.dataset.src;}">
+  <summary style="cursor:pointer"><span class="adli-tr">Google Haritasını göster</span><span class="adli-en">Show Google Map</span></summary>
+  <p style="font-size:0.8rem;margin:0.5rem 0"><span class="adli-tr">Haritayı açtığınızda Google Haritalar'a bağlantı kurulur.</span><span class="adli-en">Opening the map connects to Google Maps.</span></p>
+  <iframe title="Av. Ebrar Adlı - Büro konumu / Office location" data-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3006.725709770156!2d28.804119099999998!3d41.0968393!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14caaf004decf85f%3A0x618a8f195b8dabd3!2sAv.%20Ebrar%20ADLI!5e0!3m2!1str!2str!4v1798833449854!5m2!1str!2str" width="600" height="300" style="width:100%;height:300px;border:0" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer"></iframe>
+</details>
+"""
+for path in routes.values():
+    target = out / path.strip("/") / "index.html"
+    doc = target.read_text(encoding="utf-8")
+    doc = replace_once(doc, map_marker, '<span class="adli-en">View map</span> ↗</a>' + map_embed + '</aside></div></div></section>')
+    doc = replace_once(doc, "Bu hizmetlerin kendi gizlilik koşulları geçerlidir.", "Google Haritalar yerleşik haritası yalnızca ziyaretçinin açmasıyla yüklenir; bu durumda Google ile bağlantı kurulur. Bu hizmetlerin kendi gizlilik koşulları geçerlidir.")
+    target.write_text(doc, encoding="utf-8")
