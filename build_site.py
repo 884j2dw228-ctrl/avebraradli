@@ -211,3 +211,33 @@ for path in routes.values():
     doc = replace_once(doc, map_marker, '<span class="adli-en">View map</span> ↗</a>' + map_embed + '</aside></div></div></section>')
     doc = replace_once(doc, "Bu hizmetlerin kendi gizlilik koşulları geçerlidir.", "Google Haritalar yerleşik haritası yalnızca ziyaretçinin açmasıyla yüklenir; bu durumda Google ile bağlantı kurulur. Bu hizmetlerin kendi gizlilik koşulları geçerlidir.")
     target.write_text(doc, encoding="utf-8")
+
+
+# Give existing public artwork stable first-party URLs without changing its appearance.
+import base64
+assets = out / "gorseller"
+assets.mkdir(exist_ok=True)
+image_specs = [
+    (r'<img class="adli13-art " src="(data:image/webp;base64,([^"]+))"', "themis.webp"),
+    (r'<img src="(data:image/jpeg;base64,([^"]+))" alt="Adlı Hukuk ve Danışmanlık">', "avukat-ebrar-adli-logo.jpg"),
+]
+for pattern, filename in image_specs:
+    matches = list(re.finditer(pattern, source))
+    assert len(matches) == 1, filename
+    data_uri, encoded = matches[0].groups()
+    (assets / filename).write_bytes(base64.b64decode(encoded, validate=True))
+    for path in routes.values():
+        target = out / path.strip("/") / "index.html"
+        doc = target.read_text(encoding="utf-8")
+        doc = replace_once(doc, data_uri, "/gorseller/" + filename)
+        if filename.endswith(".jpg"):
+            doc = replace_once(doc, 'alt="Adlı Hukuk ve Danışmanlık"', 'alt="Avukat Ebrar Adlı – Adlı Hukuk ve Danışmanlık logosu"')
+        target.write_text(doc, encoding="utf-8")
+
+# Associate the existing public logo with the home page in the standard image sitemap.
+image_ns = "http://www.google.com/schemas/sitemap-image/1.1"
+ET.register_namespace("image", image_ns)
+home = next(node for node in urlset if node.find(f"{{{ns}}}loc").text == BASE + "/")
+image_entry = ET.SubElement(home, f"{{{image_ns}}}image")
+ET.SubElement(image_entry, f"{{{image_ns}}}loc").text = BASE + "/gorseller/avukat-ebrar-adli-logo.jpg"
+ET.ElementTree(urlset).write(out / "sitemap.xml", encoding="utf-8", xml_declaration=True)
