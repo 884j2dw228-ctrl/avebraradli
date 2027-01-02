@@ -241,3 +241,16 @@ home = next(node for node in urlset if node.find(f"{{{ns}}}loc").text == BASE + 
 image_entry = ET.SubElement(home, f"{{{image_ns}}}image")
 ET.SubElement(image_entry, f"{{{image_ns}}}loc").text = BASE + "/gorseller/avukat-ebrar-adli-logo.jpg"
 ET.ElementTree(urlset).write(out / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+
+
+# Add the approved appointment link to the contact page only.
+appointment_target = out / "iletisim" / "index.html"
+appointment_doc = appointment_target.read_text(encoding="utf-8")
+appointment_link = """
+<p style="margin:1rem 0 0">
+  <a href="https://calendar.app.google/PurdqAZUZdcxia4c7" target="_blank" rel="noopener noreferrer"><span class="adli-tr">Görüşme randevusu</span><span class="adli-en">Book an appointment</span> ↗</a>
+</p>
+<p style="font-size:0.8rem;margin:0.4rem 0"><span class="adli-tr">Görüşmeler randevulu olup 45 dakikadır. Randevu bağlantısı Google Takvim sayfasını açar.</span><span class="adli-en">Meetings are by appointment and last 45 minutes. The appointment link opens Google Calendar.</span></p>
+"""
+appointment_doc = replace_once(appointment_doc, map_embed, appointment_link + map_embed)
+appointment_target.write_text(appointment_doc, encoding="utf-8")
